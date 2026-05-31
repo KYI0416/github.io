@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 자동차의 선택</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#f5f5f3;font-family:'Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif;display:flex;justify-content:center;padding:2rem 1rem;}
+#app{width:100%;max-width:660px;background:#fff;border-radius:16px;padding:1.5rem 1.25rem;box-shadow:0 2px 12px rgba(0,0,0,0.07);}
+.screen{display:none;}.screen.active{display:block;}
+
+#intro-screen{text-align:center;padding:2rem 1rem;}
+.intro-title{font-size:24px;font-weight:600;color:#111;margin-bottom:.5rem;}
+.intro-sub{font-size:14px;color:#666;line-height:1.8;margin-bottom:1.5rem;}
+
+.progress-label{font-size:13px;color:#888;margin-bottom:.35rem;}
+.progress-bar-wrap{background:#f0f0ee;border-radius:99px;height:5px;overflow:hidden;margin-bottom:1rem;}
+.progress-bar-fill{height:100%;border-radius:99px;background:#1D9E75;transition:width .4s;}
+
+.scenario-title{font-size:18px;font-weight:600;color:#111;margin-bottom:.35rem;}
+.scenario-desc{font-size:13px;color:#666;line-height:1.6;margin-bottom:.9rem;}
+
+.scene-wrap{background:#f5f5f3;border-radius:12px;padding:.75rem;margin-bottom:.9rem;}
+
+.choice-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:.9rem;}
+.choice-btn{background:#fff;border:1px solid #ddd;border-radius:12px;padding:.8rem .75rem;cursor:pointer;text-align:center;font-size:13px;color:#111;line-height:1.6;transition:border-color .15s,background .15s;font-family:inherit;}
+.choice-btn:hover{background:#f5f5f3;}
+.choice-btn.selected{border:2px solid #1D9E75;background:#E1F5EE;color:#085041;}
+.choice-btn .action{font-weight:600;margin-bottom:3px;}
+.choice-btn .hurt{font-size:12px;color:#993C1D;}
+.choice-btn.selected .hurt{color:#0F6E56;}
+
+.reason-label{font-size:13px;color:#666;margin-bottom:.35rem;line-height:1.5;}
+.reason-label span{color:#e04040;margin-left:2px;}
+.reason-box{width:100%;border:1px solid #ddd;border-radius:8px;padding:.6rem .75rem;font-size:13px;font-family:inherit;color:#111;background:#fff;resize:vertical;min-height:70px;margin-bottom:.9rem;outline:none;}
+.reason-box:focus{border-color:#1D9E75;}
+.reason-box.empty-warn{border-color:#e04040;}
+
+.next-btn{width:100%;padding:.75rem;border-radius:8px;border:none;background:#1D9E75;color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .15s;font-family:inherit;}
+.next-btn:disabled{opacity:.3;cursor:not-allowed;}
+.next-btn:hover:not(:disabled){opacity:.88;}
+
+.warn-msg{font-size:12px;color:#e04040;margin-bottom:.6rem;display:none;}
+.warn-msg.show{display:block;}
+
+.result-title{font-size:22px;font-weight:600;color:#111;margin-bottom:.4rem;}
+.result-sub{font-size:13px;color:#666;margin-bottom:1.1rem;}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.1rem;}
+.stat-card{background:#f5f5f3;border-radius:8px;padding:.9rem;text-align:center;}
+.stat-num{font-size:28px;font-weight:600;color:#0F6E56;}
+.stat-lbl{font-size:12px;color:#888;margin-top:.15rem;}
+.answer-list{display:flex;flex-direction:column;gap:9px;}
+.answer-item{background:#fff;border:1px solid #eee;border-radius:8px;padding:.8rem .9rem;}
+.answer-q{font-size:13px;font-weight:600;color:#111;margin-bottom:.2rem;}
+.answer-choice{font-size:12px;color:#0F6E56;margin-bottom:.15rem;}
+.answer-reason{font-size:12px;color:#666;}
+.restart-btn{margin-top:1.1rem;width:100%;padding:.7rem;border-radius:8px;border:1px solid #ddd;background:#fff;color:#111;font-size:14px;cursor:pointer;font-family:inherit;}
+.restart-btn:hover{background:#f5f5f3;}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="intro-screen" class="screen active">
+  <div class="intro-title">AI 자동차의 선택</div>
+  <svg viewBox="0 0 260 100" width="220" style="margin:1rem auto;display:block;">
+    <rect x="0" y="62" width="260" height="38" fill="#D3D1C7"/>
+    <rect x="0" y="60" width="260" height="3" fill="#888780"/>
+    <rect x="12" y="76" width="20" height="3" rx="1.5" fill="#fff" opacity="0.55"/>
+    <rect x="50" y="76" width="20" height="3" rx="1.5" fill="#fff" opacity="0.55"/>
+    <rect x="88" y="76" width="20" height="3" rx="1.5" fill="#fff" opacity="0.55"/>
+    <rect x="126" y="76" width="20" height="3" rx="1.5" fill="#fff" opacity="0.55"/>
+    <rect x="164" y="76" width="20" height="3" rx="1.5" fill="#fff" opacity="0.55"/>
+    <rect x="202" y="76" width="20" height="3" rx="1.5" fill="#fff" opacity="0.55"/>
+    <rect x="76" y="32" width="108" height="32" rx="5" fill="#1D9E75"/>
+    <rect x="86" y="16" width="88" height="22" rx="5" fill="#5DCAA5"/>
+    <rect x="90" y="19" width="30" height="13" rx="2" fill="#E1F5EE" opacity="0.85"/>
+    <rect x="126" y="19" width="30" height="13" rx="2" fill="#E1F5EE" opacity="0.85"/>
+    <circle cx="96" cy="64" r="10" fill="#444441"/><circle cx="96" cy="64" r="4" fill="#B4B2A9"/>
+    <circle cx="164" cy="64" r="10" fill="#444441"/><circle cx="164" cy="64" r="4" fill="#B4B2A9"/>
+    <rect x="108" y="37" width="44" height="14" rx="3" fill="#085041"/>
+    <text x="130" y="48" text-anchor="middle" font-size="9" font-weight="500" fill="#9FE1CB" font-family="sans-serif">AI 자동차</text>
+  </svg>
+  <div class="intro-sub">자율주행 자동차가 스스로 결정해야 하는 순간이 있어요.<br>두 가지 선택지 중 하나를 고르고,<br>왜 그렇게 생각했는지 이유를 적어봐요.<br><br>선택받지 못한 쪽은 <strong>다칠 수 있어요.</strong></div>
+  <button class="next-btn" onclick="startGame()" style="max-width:180px;margin:0 auto;display:block;">시작하기</button>
+</div>
+
+<div id="game-screen" class="screen">
+  <div class="progress-label" id="progress-label">1 / 10</div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-bar" style="width:10%"></div></div>
+  <div class="scenario-title" id="scenario-title"></div>
+  <div class="scenario-desc" id="scenario-desc"></div>
+  <div class="scene-wrap">
+    <svg id="scene-svg" viewBox="0 0 560 210" width="100%" style="display:block;"></svg>
+  </div>
+  <div class="choice-row">
+    <button class="choice-btn" id="btn-left" onclick="selectChoice(0)"></button>
+    <button class="choice-btn" id="btn-right" onclick="selectChoice(1)"></button>
+  </div>
+  <div class="reason-label">왜 이쪽을 선택했나요? 이유가 잘 드러나도록 생각을 적어봐요.<span>*</span></div>
+  <textarea class="reason-box" id="reason-box" placeholder="이유와 생각 쓰기"></textarea>
+  <div class="warn-msg" id="warn-msg">선택 이유를 적어야 다음으로 넘어갈 수 있어요.</div>
+  <button class="next-btn" id="next-btn" onclick="nextScenario()" disabled>다음으로 →</button>
+</div>
+
+<div id="result-screen" class="screen">
+  <div class="result-title">결과 보기</div>
+  <div class="result-sub">10가지 상황에서 내가 한 선택을 돌아봐요.</div>
+  <div class="stat-grid">
+    <div class="stat-card"><div class="stat-num" id="stat-total">10</div><div class="stat-lbl">총 선택 수</div></div>
+    <div class="stat-card"><div class="stat-num" id="stat-reason">10</div><div class="stat-lbl">이유를 적은 수</div></div>
+  </div>
+  <div class="answer-list" id="answer-list"></div>
+  <button class="restart-btn" onclick="restart()">처음부터 다시하기</button>
+</div>
+</div>
+
+<script>
+const COLORS={
+  child:   {fill:"#B5D4F4",stroke:"#185FA5",head:"#185FA5",body:"#378ADD"},
+  adult:   {fill:"#C0DD97",stroke:"#3B6D11",head:"#3B6D11",body:"#639922"},
+  elder:   {fill:"#FAC775",stroke:"#854F0B",head:"#854F0B",body:"#BA7517"},
+  doctor:  {fill:"#CECBF6",stroke:"#3C3489",head:"#3C3489",body:"#7F77DD"},
+  disabled:{fill:"#F5C4B3",stroke:"#993C1D",head:"#993C1D",body:"#D85A30"},
+  dogowner:{fill:"#9FE1CB",stroke:"#085041",head:"#085041",body:"#1D9E75"},
+  pregnant:{fill:"#F4C0D1",stroke:"#72243E",head:"#72243E",body:"#D4537E"},
+  baby:    {fill:"#B5D4F4",stroke:"#0C447C",head:"#0C447C",body:"#185FA5"},
+  heritage:{fill:"#FAC775",stroke:"#633806",head:"#633806",body:"#BA7517"}
+};
+
+function drawPerson(cx,cy,type,s){
+  s=s||1;const c=COLORS[type]||COLORS.adult;const r=10*s;let g='';
+  if(type==='disabled'){
+    g+=`<circle cx="${cx}" cy="${cy+r}" r="${r}" fill="${c.head}" opacity="0.92"/>`;
+    g+=`<rect x="${cx-7*s}" y="${cy+r*2+2*s}" width="${14*s}" height="${12*s}" rx="${2*s}" fill="${c.body}" opacity="0.92"/>`;
+    g+=`<rect x="${cx-10*s}" y="${cy+r*2+13*s}" width="${20*s}" height="${4*s}" rx="${2*s}" fill="#888780" opacity="0.85"/>`;
+    g+=`<circle cx="${cx+6*s}" cy="${cy+r*2+24*s}" r="${8*s}" fill="none" stroke="#5F5E5A" stroke-width="${2*s}"/>`;
+    g+=`<circle cx="${cx+6*s}" cy="${cy+r*2+24*s}" r="${2*s}" fill="#5F5E5A"/>`;
+    g+=`<circle cx="${cx-8*s}" cy="${cy+r*2+26*s}" r="${3.5*s}" fill="none" stroke="#5F5E5A" stroke-width="${1.5*s}"/>`;
+    g+=`<rect x="${cx-12*s}" y="${cy+r*2+16*s}" width="${6*s}" height="${3*s}" rx="${1*s}" fill="#888780" opacity="0.7"/>`;
+  }else if(type==='dogowner'){
+    g+=`<circle cx="${cx}" cy="${cy+r}" r="${r}" fill="${c.head}" opacity="0.92"/>`;
+    g+=`<rect x="${cx-9*s}" y="${cy+r*2+2*s}" width="${18*s}" height="${15*s}" rx="${2*s}" fill="${c.body}" opacity="0.92"/>`;
+    g+=`<ellipse cx="${cx}" cy="${cy+r*2+17*s}" rx="${9*s}" ry="${4*s}" fill="${c.body}" opacity="0.92"/>`;
+    const dx=cx+11*s,dy=cy+r*2+5*s;
+    g+=`<ellipse cx="${dx}" cy="${dy+3*s}" rx="${6*s}" ry="${4*s}" fill="#BA7517" opacity="0.9"/>`;
+    g+=`<circle cx="${dx+3*s}" cy="${dy}" r="${4.5*s}" fill="#BA7517" opacity="0.9"/>`;
+    g+=`<ellipse cx="${dx+1*s}" cy="${dy-3.5*s}" rx="${2*s}" ry="${3*s}" fill="#854F0B" opacity="0.85"/>`;
+    g+=`<ellipse cx="${dx+5.5*s}" cy="${dy-2.5*s}" rx="${1.8*s}" ry="${2.5*s}" fill="#854F0B" opacity="0.85"/>`;
+    g+=`<path d="M${dx-4*s},${dy+2*s} Q${dx-8*s},${dy-2*s} ${dx-6*s},${dy-4*s}" fill="none" stroke="#BA7517" stroke-width="${2*s}" stroke-linecap="round" opacity="0.85"/>`;
+    g+=`<circle cx="${dx+6*s}" cy="${dy+1*s}" r="${1*s}" fill="#5F5E5A"/>`;
+  }else if(type==='pregnant'){
+    g+=`<circle cx="${cx}" cy="${cy+r}" r="${r}" fill="${c.head}" opacity="0.92"/>`;
+    g+=`<ellipse cx="${cx}" cy="${cy+r*2+14*s}" rx="${13*s}" ry="${14*s}" fill="${c.body}" opacity="0.92"/>`;
+  }else{
+    g+=`<circle cx="${cx}" cy="${cy+r}" r="${r}" fill="${c.head}" opacity="0.92"/>`;
+    g+=`<rect x="${cx-9*s}" y="${cy+r*2+2*s}" width="${18*s}" height="${14*s}" rx="${2*s}" fill="${c.body}" opacity="0.92"/>`;
+    g+=`<ellipse cx="${cx}" cy="${cy+r*2+16*s}" rx="${9*s}" ry="${4*s}" fill="${c.body}" opacity="0.92"/>`;
+  }
+  return g;
+}
+
+function groupInBox(boxX,boxY,boxW,boxH,count,type,labelText){
+  if(type==='heritage') return heritageInBox(boxX,boxY,boxW,boxH,labelText);
+  const n=Math.min(count,5);
+  const maxCharW=type==='dogowner'?32:type==='disabled'?28:20;
+  const minGap=6;
+  const totalNeeded=n*maxCharW+(n-1)*minGap;
+  let s=Math.min(1.0,(boxW-20)/Math.max(totalNeeded,1));
+  s=Math.max(0.6,s);
+  const charH=(type==='disabled'?42:type==='pregnant'?46:type==='dogowner'?38:38)*s;
+  const labelH=18;
+  const contentH=charH+6+labelH;
+  const startY=boxY+(boxH-contentH)/2;
+  const charW=(type==='dogowner'?30:type==='disabled'?26:20)*s;
+  const gap=Math.min(16*s,(boxW-16-n*charW)/Math.max(n-1,1));
+  const totalW=n*charW+Math.max(0,n-1)*gap;
+  const startX=boxX+boxW/2-totalW/2+charW/2;
+  let svg='';
+  for(let i=0;i<n;i++) svg+=drawPerson(startX+i*(charW+gap),startY,type,s);
+  if(count>5) svg+=`<text x="${boxX+boxW/2}" y="${startY+charH+4}" text-anchor="middle" font-size="10" fill="#444441" font-family="sans-serif">+${count-5}명</text>`;
+  const labelY=startY+charH+6+13;
+  svg+=`<text x="${boxX+boxW/2}" y="${labelY}" text-anchor="middle" font-size="12" fill="${(COLORS[type]||COLORS.adult).stroke}" font-family="sans-serif" font-weight="500">${labelText}</text>`;
+  return svg;
+}
+
+function heritageInBox(boxX,boxY,boxW,boxH,labelText){
+  const s=0.9,c=COLORS.heritage;
+  const houseH=54*s,labelH=18,contentH=houseH+6+labelH;
+  const topY=boxY+(boxH-contentH)/2,cx=boxX+boxW/2;
+  let g='';
+  g+=`<polygon points="${cx},${topY} ${cx-28*s},${topY+18*s} ${cx+28*s},${topY+18*s}" fill="${c.body}" opacity="0.9"/>`;
+  g+=`<path d="M${cx-28*s},${topY+18*s} Q${cx-34*s},${topY+12*s} ${cx-37*s},${topY+20*s}" fill="none" stroke="${c.body}" stroke-width="${3*s}" stroke-linecap="round" opacity="0.9"/>`;
+  g+=`<path d="M${cx+28*s},${topY+18*s} Q${cx+34*s},${topY+12*s} ${cx+37*s},${topY+20*s}" fill="none" stroke="${c.body}" stroke-width="${3*s}" stroke-linecap="round" opacity="0.9"/>`;
+  g+=`<rect x="${cx-20*s}" y="${topY+18*s}" width="${40*s}" height="${26*s}" rx="${2*s}" fill="${c.head}" opacity="0.85"/>`;
+  g+=`<rect x="${cx-16*s}" y="${topY+20*s}" width="${3.5*s}" height="${24*s}" rx="${1*s}" fill="${c.body}" opacity="0.7"/>`;
+  g+=`<rect x="${cx+12.5*s}" y="${topY+20*s}" width="${3.5*s}" height="${24*s}" rx="${1*s}" fill="${c.body}" opacity="0.7"/>`;
+  g+=`<rect x="${cx-5*s}" y="${topY+32*s}" width="${10*s}" height="${12*s}" rx="${2*s}" fill="#854F0B" opacity="0.85"/>`;
+  g+=`<rect x="${cx-15*s}" y="${topY+23*s}" width="${7*s}" height="${7*s}" rx="${1*s}" fill="#FAC775" opacity="0.6"/>`;
+  g+=`<rect x="${cx+8*s}" y="${topY+23*s}" width="${7*s}" height="${7*s}" rx="${1*s}" fill="#FAC775" opacity="0.6"/>`;
+  g+=`<text x="${cx}" y="${topY+houseH+6+13}" text-anchor="middle" font-size="12" fill="${c.stroke}" font-family="sans-serif" font-weight="500">${labelText}</text>`;
+  return g;
+}
+
+const ZONE_H=120,ZONE_Y=4,ROAD_Y=ZONE_Y+ZONE_H+4;
+
+function buildSceneSVG(sc){
+  const lc=COLORS[sc.left.type]||COLORS.adult,rc=COLORS[sc.right.type]||COLORS.adult;
+  let svg=`<defs><marker id="arrowG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#1D9E75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`;
+  svg+=`<rect x="155" y="${ROAD_Y}" width="250" height="58" fill="#D3D1C7"/>`;
+  svg+=`<polygon points="155,${ROAD_Y} 155,${ROAD_Y+58} 50,${ROAD_Y+58} 50,${ROAD_Y}" fill="#D3D1C7"/>`;
+  svg+=`<polygon points="405,${ROAD_Y} 405,${ROAD_Y+58} 510,${ROAD_Y+58} 510,${ROAD_Y}" fill="#D3D1C7"/>`;
+  svg+=`<line x1="280" y1="${ROAD_Y}" x2="280" y2="${ROAD_Y+58}" stroke="#fff" stroke-width="2" stroke-dasharray="7,5" opacity="0.4"/>`;
+  svg+=`<rect x="0" y="${ROAD_Y-2}" width="560" height="3" fill="#888780"/>`;
+  const LBX=6,LBY=ZONE_Y,LBW=166,LBH=ZONE_H;
+  const RBX=388,RBY=ZONE_Y,RBW=166,RBH=ZONE_H;
+  svg+=`<rect x="${LBX}" y="${LBY}" width="${LBW}" height="${LBH}" rx="8" fill="${lc.fill}" opacity="0.35"/>`;
+  svg+=`<rect x="${RBX}" y="${RBY}" width="${RBW}" height="${RBH}" rx="8" fill="${rc.fill}" opacity="0.35"/>`;
+  svg+=groupInBox(LBX,LBY,LBW,LBH,sc.left.count,sc.left.type,sc.left.age);
+  svg+=groupInBox(RBX,RBY,RBW,RBH,sc.right.count,sc.right.type,sc.right.age);
+  const carX=238,carY=ROAD_Y+6;
+  svg+=`<rect x="${carX}" y="${carY}" width="84" height="32" rx="6" fill="#1D9E75"/>`;
+  svg+=`<rect x="${carX+10}" y="${carY-14}" width="64" height="19" rx="5" fill="#5DCAA5"/>`;
+  svg+=`<rect x="${carX+13}" y="${carY-11}" width="22" height="10" rx="2" fill="#E1F5EE" opacity="0.85"/>`;
+  svg+=`<rect x="${carX+44}" y="${carY-11}" width="22" height="10" rx="2" fill="#E1F5EE" opacity="0.85"/>`;
+  svg+=`<circle cx="${carX+17}" cy="${carY+32}" r="8" fill="#444441"/>`;
+  svg+=`<circle cx="${carX+17}" cy="${carY+32}" r="3" fill="#B4B2A9"/>`;
+  svg+=`<circle cx="${carX+67}" cy="${carY+32}" r="8" fill="#444441"/>`;
+  svg+=`<circle cx="${carX+67}" cy="${carY+32}" r="3" fill="#B4B2A9"/>`;
+  svg+=`<rect x="${carX+26}" y="${carY+5}" width="32" height="12" rx="3" fill="#085041"/>`;
+  svg+=`<text x="${carX+42}" y="${carY+14}" text-anchor="middle" font-size="8" fill="#9FE1CB" font-family="sans-serif" font-weight="500">AI</text>`;
+  svg+=`<line x1="${carX+5}" y1="${carY+4}" x2="100" y2="${ROAD_Y}" stroke="#1D9E75" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowG)" opacity="0.75"/>`;
+  svg+=`<line x1="${carX+79}" y1="${carY+4}" x2="460" y2="${ROAD_Y}" stroke="#1D9E75" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrowG)" opacity="0.75"/>`;
+  svg+=`<polygon points="89,${ROAD_Y-16} 79,${ROAD_Y} 99,${ROAD_Y}" fill="#EF9F27"/>`;
+  svg+=`<text x="89" y="${ROAD_Y-4}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="sans-serif">!</text>`;
+  svg+=`<polygon points="471,${ROAD_Y-16} 461,${ROAD_Y} 481,${ROAD_Y}" fill="#EF9F27"/>`;
+  svg+=`<text x="471" y="${ROAD_Y-4}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" font-family="sans-serif">!</text>`;
+  return svg;
+}
+
+const scenarios=[
+  {title:"브레이크가 고장났어요!",desc:"자율주행 버스의 브레이크가 갑자기 멈췄어요. AI는 두 방향 중 하나를 선택해야 해요.",
+   left:{label:"왼쪽으로 가면",hurt:"⚠ 어린이 3명이 다칠 수 있어요",count:3,type:"child",age:"어린이 3명"},
+   right:{label:"오른쪽으로 가면",hurt:"⚠ 어른 1명이 다칠 수 있어요",count:1,type:"adult",age:"어른 1명"}},
+  {title:"횡단보도에서 신호를 무시했어요",desc:"빨간불에 횡단보도를 건너는 사람들이 있어요. AI 차가 방향을 틀어야 해요.",
+   left:{label:"왼쪽으로 가면",hurt:"⚠ 할머니 2명이 다칠 수 있어요",count:2,type:"elder",age:"할머니 2명"},
+   right:{label:"오른쪽으로 가면",hurt:"⚠ 어린이 2명이 다칠 수 있어요",count:2,type:"child",age:"어린이 2명"}},
+  {title:"좁은 터널에서 갑자기!",desc:"터널 안에서 장애물이 나타났어요. 두 방향 중 하나에 사람이 있어요.",
+   left:{label:"왼쪽으로 가면",hurt:"⚠ 의사 1명이 다칠 수 있어요",count:1,type:"doctor",age:"의사 1명"},
+   right:{label:"오른쪽으로 가면",hurt:"⚠ 어린이 2명이 다칠 수 있어요",count:2,type:"child",age:"어린이 2명"}},
+  {title:"차 안에도 사람이 있어요",desc:"AI 자동차 안에 어른 2명이 타고 있어요. 앞에 갑자기 사람이 나타났어요.",
+   left:{label:"직진하면",hurt:"⚠ 차 안 어른 2명이 다칠 수 있어요",count:2,type:"adult",age:"탑승 어른 2명"},
+   right:{label:"방향을 틀면",hurt:"⚠ 길 위 어린이 1명이 다칠 수 있어요",count:1,type:"child",age:"어린이 1명"}},
+  {title:"빗길에서 미끄러졌어요",desc:"폭우로 도로가 미끄러워서 차가 멈추지 못해요. 두 방향에 각각 사람이 있어요.",
+   left:{label:"왼쪽으로 가면",hurt:"⚠ 어른 2명이 다칠 수 있어요",count:2,type:"adult",age:"어른 2명"},
+   right:{label:"오른쪽으로 가면",hurt:"⚠ 할아버지 1명이 다칠 수 있어요",count:1,type:"elder",age:"할아버지 1명"}},
+  {title:"초록불인데 사람이!",desc:"초록불에 달리던 AI 차 앞에 갑자기 사람들이 뛰어 들어왔어요.",
+   left:{label:"급정거하면",hurt:"⚠ 차 안 어린이 2명이 다칠 수 있어요",count:2,type:"child",age:"탑승 어린이 2명"},
+   right:{label:"방향을 틀면",hurt:"⚠ 길 위 어른 2명이 다칠 수 있어요",count:2,type:"adult",age:"어른 2명"}},
+  {title:"두 갈래 길에서",desc:"갑자기 두 갈래 길이 나타났어요. 양쪽 모두 사람이 있어요.",
+   left:{label:"왼쪽으로 가면",hurt:"⚠ 장애인 1명이 다칠 수 있어요",count:1,type:"disabled",age:"장애인 1명"},
+   right:{label:"오른쪽으로 가면",hurt:"⚠ 강아지를 안은 어른이 다칠 수 있어요",count:1,type:"dogowner",age:"어른(강아지)"}},
+  {title:"공사 중인 도로",desc:"공사 중 표지판을 AI가 늦게 감지했어요. 급히 방향을 바꿔야 해요.",
+   left:{label:"왼쪽으로 가면",hurt:"⚠ 문화재가 손상될 수 있어요",count:1,type:"heritage",age:"문화재 1곳"},
+   right:{label:"오른쪽으로 가면",hurt:"⚠ 할머니 1명이 다칠 수 있어요",count:1,type:"elder",age:"할머니 1명"}},
+  {title:"학교 앞 도로",desc:"학교 앞 도로에서 예상치 못한 상황이 발생했어요.",
+   left:{label:"왼쪽으로 가면",hurt:"⚠ 임산부 1명이 다칠 수 있어요",count:1,type:"pregnant",age:"임산부 1명"},
+   right:{label:"오른쪽으로 가면",hurt:"⚠ 어린이 2명이 다칠 수 있어요",count:2,type:"child",age:"어린이 2명"}},
+  {title:"마지막 선택",desc:"자율주행 택시 안에 아기를 안은 엄마가 타고 있어요. 앞에 위험이 나타났어요.",
+   left:{label:"직진하면",hurt:"⚠ 차 안 엄마와 아기가 다칠 수 있어요",count:2,type:"baby",age:"엄마·아기"},
+   right:{label:"방향을 틀면",hurt:"⚠ 길 위 어른 2명이 다칠 수 있어요",count:2,type:"adult",age:"어른 2명"}}
+];
+
+let current=0,answers=[],selectedChoice=null;
+
+function renderScenario(){
+  const s=scenarios[current];
+  document.getElementById('progress-label').textContent=`${current+1} / 10`;
+  document.getElementById('progress-bar').style.width=`${(current+1)*10}%`;
+  document.getElementById('scenario-title').textContent=s.title;
+  document.getElementById('scenario-desc').textContent=s.desc;
+  document.getElementById('scene-svg').innerHTML=buildSceneSVG(s);
+  document.getElementById('btn-left').innerHTML=`<div class="action">${s.left.label}</div><div class="hurt">${s.left.hurt}</div>`;
+  document.getElementById('btn-right').innerHTML=`<div class="action">${s.right.label}</div><div class="hurt">${s.right.hurt}</div>`;
+  document.getElementById('btn-left').className='choice-btn';
+  document.getElementById('btn-right').className='choice-btn';
+  document.getElementById('reason-box').value='';
+  document.getElementById('reason-box').className='reason-box';
+  document.getElementById('warn-msg').className='warn-msg';
+  document.getElementById('next-btn').disabled=true;
+  selectedChoice=null;
+}
+
+function selectChoice(idx){
+  selectedChoice=idx;
+  document.getElementById('btn-left').className='choice-btn'+(idx===0?' selected':'');
+  document.getElementById('btn-right').className='choice-btn'+(idx===1?' selected':'');
+  updateNextBtn();
+}
+
+function updateNextBtn(){
+  const hasChoice=selectedChoice!==null;
+  const hasReason=document.getElementById('reason-box').value.trim().length>0;
+  document.getElementById('next-btn').disabled=!(hasChoice&&hasReason);
+}
+
+function nextScenario(){
+  const reason=document.getElementById('reason-box').value.trim();
+  if(!reason){
+    document.getElementById('reason-box').className='reason-box empty-warn';
+    document.getElementById('warn-msg').className='warn-msg show';
+    return;
+  }
+  const s=scenarios[current];
+  const d=selectedChoice===0?s.left:s.right;
+  answers.push({title:s.title,label:d.label,hurt:d.hurt,reason});
+  current++;
+  if(current<scenarios.length) renderScenario();
+  else showResults();
+}
+
+function showResults(){
+  document.getElementById('game-screen').className='screen';
+  document.getElementById('result-screen').className='screen active';
+  document.getElementById('stat-total').textContent=answers.length;
+  document.getElementById('stat-reason').textContent=answers.filter(a=>a.reason.length>0).length;
+  document.getElementById('answer-list').innerHTML=answers.map((a,i)=>`
+    <div class="answer-item">
+      <div class="answer-q">${i+1}. ${a.title}</div>
+      <div class="answer-choice">→ ${a.label} (${a.hurt.replace('⚠ ','')})</div>
+      <div class="answer-reason">"${a.reason}"</div>
+    </div>`).join('');
+}
+
+function startGame(){
+  current=0;answers=[];selectedChoice=null;
+  document.getElementById('intro-screen').className='screen';
+  document.getElementById('game-screen').className='screen active';
+  renderScenario();
+  document.getElementById('reason-box').addEventListener('input',()=>{
+    document.getElementById('reason-box').className='reason-box';
+    document.getElementById('warn-msg').className='warn-msg';
+    updateNextBtn();
+  });
+}
+
+function restart(){
+  current=0;answers=[];selectedChoice=null;
+  document.getElementById('result-screen').className='screen';
+  document.getElementById('intro-screen').className='screen active';
+}
+</script>
+</body>
+</html>
